@@ -1,5 +1,5 @@
 from app.modules.tickets.tkt_repository import check_tkt_existed, entry_in_query_tkts, save_converstion, fetch_authors_tkt, get_chat_history, save_chat, save_action_for_tkt, fetch_tkt_data_for_admin
-from app.helper.helpers import check_author, check_admin
+from app.helper.helpers import check_author, check_admin, save_file_blob_storage, image_sas_url_generate
 import os, re
 
 
@@ -36,23 +36,38 @@ def create_tkt(data, file):
 
 
     if file:
-        print("INside the if file")
+        print("Inside the if file")
         # Clean file name
         name, ext = os.path.splitext(file.filename)
         name = re.sub(r'[^\w\-]', '_', name)
         clean_file_name = f"{name}{ext}"
 
+        # -- now save file data in azure blob storage
         # create folder path for saving file
-        upload_dir = f"uploads/{data['author_id']}/{ticket_code}"
-        os.makedirs(upload_dir, exist_ok=True)
+        upload_dir = f"{data['author_id']}/{ticket_code}"
 
-        file_path = os.path.join(upload_dir, clean_file_name)
+        upload_file_res = save_file_blob_storage(file, upload_dir, clean_file_name)
 
-        file_url = f"uploads/{data['author_id']}/{ticket_code}/{clean_file_name}"
+        if upload_file_res['status']:
+            file_url = upload_file_res['file_path']
+        else:
+            file_url = ''
 
-        # open the file path as in binary write mode and to access that path we can do that from f 
-        with open(file_path, "wb") as f:
-            f.write(file.file.read()) # read the data first from file then add in 'f' file
+
+        
+
+        # # ---- this save the file in server's container
+        # # create folder path for saving file
+        # upload_dir = f"uploads/{data['author_id']}/{ticket_code}"
+        # os.makedirs(upload_dir, exist_ok=True)
+
+        # file_path = os.path.join(upload_dir, clean_file_name)
+
+        # file_url = f"uploads/{data['author_id']}/{ticket_code}/{clean_file_name}"
+
+        # # open the file path as in binary write mode and to access that path we can do that from f 
+        # with open(file_path, "wb") as f:
+        #     f.write(file.file.read()) # read the data first from file then add in 'f' file
 
     res = entry_in_query_tkts(
         ticket_code,
@@ -101,6 +116,13 @@ def tkts_listing(author_id, id_role, status_filter="", category_filter="", prior
     #         return response
     
     res = fetch_authors_tkt(author_id, id_role, status_filter, category_filter, priority_filter, start_date_tz, end_date_tz)
+
+    if res:
+        for data in res:
+            if data['attachment_url']:
+                if not data['attachment_url'].startswith('uploads/') or not data['attachment_url'].startswith('/uploads/'):
+                    url = image_sas_url_generate(str(data['attachment_url']))
+                    data['attachment_url'] = url
 
     if not res:
         response['success'] = False
@@ -278,6 +300,12 @@ def tktDetail_for_admin(ticket_code):
     #     return response
     
     res = fetch_tkt_data_for_admin(ticket_code)
+
+    if res['attachment_url']:
+        print(res['attachment_url'])
+        if not res['attachment_url'].startswith('uploads/') or not res['attachment_url'].startswith('/uploads/'):
+            url = image_sas_url_generate(str(res['attachment_url']))
+            res['attachment_url'] = url
 
     if not res:
         response['code'] = 400

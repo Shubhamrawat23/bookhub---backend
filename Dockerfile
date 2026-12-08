@@ -3,7 +3,8 @@ FROM python:3.14-slim
 WORKDIR /back-app
 
 COPY requirements.txt .
-RUN pip install --default-timeout=1000 --retries=5 -r requirements.txt
+RUN python -m pip install --upgrade pip \
+    && pip install --no-cache-dir --default-timeout=100 --retries=5 -r requirements.txt
 
 COPY . .
 

@@ -127,7 +127,7 @@ def tkts_listing(author_id, id_role, status_filter="", category_filter="", prior
     if res:
         for data in res:
             if data['attachment_url']:
-                if not data['attachment_url'].startswith('uploads/') or not data['attachment_url'].startswith('/uploads/'):
+                if not data['attachment_url'].startswith('uploads/'):
                     url = image_sas_url_generate(str(data['attachment_url']))
                     data['attachment_url'] = url
 

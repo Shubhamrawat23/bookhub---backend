@@ -60,6 +60,8 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_PORT: 5432
       SECRET_KEY: ${SECRET_KEY}
+      AZURE_ACC_URL: ${AZURE_ACC_URL}
+      AZURE_STORAGE_CONTAINER_NAME: ${AZURE_STORAGE_CONTAINER_NAME}
     volumes:
       - 'tkt_uploads_vol:/back-app/uploads'
     networks:

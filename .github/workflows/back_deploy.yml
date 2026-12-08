@@ -70,7 +70,7 @@ jobs:
           key: ${{secrets.SERVER_SSH_KEY}}
           source: "."
           target: "/home/shubham/bookhub/backend"
-          exclude: ".git/**, .github/**, __pycache__/**, .venv/**, test_socket.py"
+          exclude: ".git/**, .github/**, __pycache__/**, .venv/**, test_socket.py, README.md"
       
       - name: Deploy with docker compose
         uses: appleboy/ssh-action@v1.0.3

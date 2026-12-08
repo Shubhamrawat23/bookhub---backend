@@ -79,6 +79,7 @@ The backend exposes REST APIs using FastAPI and stores data using PostgreSQL. It
 - **Containerization:** Docker & Docker Compose
 - **CI/CD:** GitHub Actions
 - **Hosting:** Azure Virtual Machine (Ubuntu 24.04)
+- **Cloud Storage:** Azure Blob Storage (for user file uploads)
 - **Web Server / Proxy:** Nginx (SSL Termination, WebSocket Upgrade)
 - **Database Persistence:** Docker Named Volumes (`bookhub_vol`)
 - **Security:** GitHub Secrets (Runtime injection), Azure NSG, UFW, Let's Encrypt
@@ -91,7 +92,7 @@ The backend exposes REST APIs using FastAPI and stores data using PostgreSQL. It
 2. **Zero-Downtime Migrations:** The CI/CD pipeline deploys a dedicated `init_db_seed_db` container on every push. The scripts (`init_db.py` and `seed_db.py`) are designed to be **idempotent** (using `IF NOT EXISTS` and `ON CONFLICT DO NOTHING`), ensuring deployments never crash due to existing data.
 3. **WebSocket & Nginx Integration:** The backend exposes WebSocket endpoints. The frontend Nginx container is configured with `proxy_http_version 1.1`, `Upgrade`, and `Connection "upgrade"` headers to seamlessly proxy WebSocket traffic to FastAPI.
 4. **Secure Secret Management:** Database passwords and the JWT `SECRET_KEY` are never stored in the repository. They are injected into the Azure VM at runtime via GitHub Secrets using `export` variables during the SSH deployment step.
-5. **Persistent File Storage:** Uploaded ticket attachments are stored in a Docker named volume (`tkt_uploads_vol`), decoupling data persistence from the container lifecycle.
+5. **Cloud File Storage & Security:** Uploaded ticket attachments are stored securely in **Azure Blob Storage**, completely decoupling data persistence from the VM's local disk. The application uses an **Azure System-Assigned Managed Identity** and `DefaultAzureCredential` for zero-secret authentication. When fetching tickets, the backend generates short-lived, read-only **User Delegation SAS (Shared Access Signature) tokens** so the frontend can securely render private images without exposing them to the public internet.
 
 ---
 
@@ -281,6 +282,10 @@ DB_USER=
 DB_PASSWORD=
 DB_HOST=
 DB_PORT=
+AZURE_ACC_URL=https://<your_storage_account>.blob.core.windows.net
+AZURE_STORAGE_CONTAINER_NAME=<continer_name>
+
+CONNECTION_STRING_STORAGE=<add_access_key> //for localhost
 ```
 
 ---
@@ -580,8 +585,6 @@ Example:
 - Redis Pub/Sub for horizontally scaling WebSockets.
 - AI-powered ticket categorization
 - AI-generated admin reply suggestions
-- Image Storage: Migrate from local Docker volumes to Cloud Storage to decouple user uploads from the VM disk.
-
 
 
 ---
@@ -592,7 +595,7 @@ Example:
 
 - FastAPI chosen for speed and automatic OpenAPI documentation
 - PostgreSQL chosen for relational consistency
-- Railway used for backend/database deployment
+- Azure Virtual Machine used for backend/database deployment
 - Feature-based architecture improves scalability
 - Zustand used on frontend for lightweight session management
 

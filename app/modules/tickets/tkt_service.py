@@ -37,6 +37,13 @@ def create_tkt(data, file):
 
     if file:
         print("Inside the if file")
+        allowed_mime_types = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf']
+        if file.content_type not in allowed_mime_types:
+            response['code'] = 400
+            response['success'] = False
+            response['error'] = "Invalid file type. Only images and PDFs are allowed."
+            return response
+        
         # Clean file name
         name, ext = os.path.splitext(file.filename)
         name = re.sub(r'[^\w\-]', '_', name)

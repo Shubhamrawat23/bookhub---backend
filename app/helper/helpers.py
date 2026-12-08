@@ -178,10 +178,10 @@ def save_file_blob_storage(file, file_path, file_name):
         acc_url = os.getenv('AZURE_ACC_URL')
         container_name = os.getenv('AZURE_STORAGE_CONTAINER_NAME', 'uploads')
         
-        # serv_client = BlobServiceClient(account_url=acc_url, credential=DefaultAzureCredential())
+        serv_client = BlobServiceClient(account_url=acc_url, credential=DefaultAzureCredential())
 
         # ----- localhost ----
-        serv_client = BlobServiceClient.from_connection_string(os.getenv('CONNECTION_STRING_STORAGE'))
+        # serv_client = BlobServiceClient.from_connection_string(os.getenv('CONNECTION_STRING_STORAGE'))
 
         blob_client = serv_client.get_blob_client(container=container_name, blob=blob_name)
 
@@ -222,25 +222,25 @@ def image_sas_url_generate(blob_name: str):
         acc_url = os.getenv('AZURE_ACC_URL')
         container_name = os.getenv('AZURE_STORAGE_CONTAINER_NAME', 'uploads')
 
-        # service_client = BlobServiceClient(account_url=acc_url, credential=DefaultAzureCredential())
+        service_client = BlobServiceClient(account_url=acc_url, credential=DefaultAzureCredential())
 
         # ----localhost----
-        service_client = BlobServiceClient.from_connection_string(os.getenv('CONNECTION_STRING_STORAGE'))
+        # service_client = BlobServiceClient.from_connection_string(os.getenv('CONNECTION_STRING_STORAGE'))
 
 
         start_time = datetime.now(timezone.utc) - timedelta(minutes=2)
         end_time = datetime.now(timezone.utc) + timedelta(minutes=30)
 
         # it is kind of master key for 30min asked from azure access dir
-        # user_delegation_key = service_client.get_user_delegation_key(key_start_time=start_time, key_expiry_time=end_time)
+        user_delegation_key = service_client.get_user_delegation_key(key_start_time=start_time, key_expiry_time=end_time)
 
         # and this will create actual url from master key
         sas_token = generate_blob_sas(
             account_name=service_client.account_name,
-            account_key=service_client.credential.account_key, # ---localhost
+            # account_key=service_client.credential.account_key, # ---localhost
             container_name=container_name,
             blob_name=blob_name,
-            # user_delegation_key=user_delegation_key,
+            user_delegation_key=user_delegation_key,
             permission=BlobSasPermissions(read=True),
             expiry=end_time
         )
